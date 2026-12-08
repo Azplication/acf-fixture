@@ -1,0 +1,45 @@
+# The project's own `checks` on ACF PRs (design §7, D48). This workflow runs PR code, so it runs
+# on pull_request with a read-only token and no secrets. It is not the scope gate: branch
+# protection requires `acf/diff-check` from acf-diff-check.yml, which a PR can't change.
+name: acf-checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  ACF_UV: "0.11.28"
+
+jobs:
+  checks:
+    name: acf/checks
+    if: startsWith(github.head_ref, 'acf/')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install a pinned uv
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 -m venv uv-venv
+          uv-venv/bin/pip install --quiet --disable-pip-version-check "uv==$ACF_UV"
+          echo "$RUNNER_TEMP/uv-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Project checks
+        run: |
+          uv run --no-project --with 'pyyaml==6.0.*' python -c \
+            'import yaml; [print(c) for c in (yaml.safe_load(open(".acf/project.yaml")) or {}).get("checks") or []]' \
+            > "$RUNNER_TEMP/checks.txt"
+          while IFS= read -r check; do
+            echo "::group::$check"
+            bash -c "$check" < /dev/null
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/checks.txt"

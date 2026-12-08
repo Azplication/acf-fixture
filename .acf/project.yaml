@@ -1,0 +1,14 @@
+schema_version: 1
+auto_merge: true
+checks: ["uv run pytest -q"]
+check_timeout_s: 600
+verify_skill: verify-notes
+required_check_names: ["acf/diff-check"]
+evidence_dir: artifacts
+artifact_dir: docs/program/egm
+sandbox_allowed_hosts: [pypi.org, files.pythonhosted.org]
+protected_branches: [main]
+deploy_commands: []
+publish_commands: []
+model: opus
+watch_pr: true

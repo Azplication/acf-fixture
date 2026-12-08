@@ -1,0 +1,4 @@
+schema_version: 1
+items:
+  - {design: docs/designs/notes.md, goal: "Implement the design: tags on notes"}
+  - {design: docs/designs/notes-v2.md, goal: "Implement the design: search notes by word"}

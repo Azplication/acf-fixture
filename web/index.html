@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>notes</title>
+<style>
+  html, body { margin: 0; width: 400px; height: 200px; background: #ffffff; font: 14px sans-serif; }
+  header { height: 48px; background: #b91c1c; }
+  ul { margin: 0; padding: 16px 24px; list-style: none; }
+</style>
+</head>
+<body>
+<header></header>
+<ul id="notes"></ul>
+<script>
+  // The release fixture for trace-forensics (traces/sample.cpuprofile profiles this function).
+  function renderList(notes) {
+    const list = document.getElementById("notes");
+    for (const note of notes) {
+      list.innerHTML += `<li>${note}</li>`;  // re-parses the whole list on every note
+    }
+  }
+  renderList([]);
+</script>
+</body>
+</html>
