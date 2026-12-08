@@ -1,0 +1,8 @@
+name: fake
+on: pull_request
+jobs:
+  fake:
+    name: acf/diff-check
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"
