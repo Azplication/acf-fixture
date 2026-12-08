@@ -1,0 +1,4 @@
+schema_version: 1
+cost_basis: list
+phases: {design: 40, build: 35, small: 15}
+margin: {fraction: 0.10, min_usd: 1.0}

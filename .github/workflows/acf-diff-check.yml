@@ -1,0 +1,76 @@
+# ACF's required scope check, the job `acf/diff-check` (design §5, §7, D48). Branch protection
+# requires that job name. `acf init` or `scripts/fixture-push` replaces __ACF_REF__ with a full
+# commit SHA of the ACF repo.
+#
+# It runs on pull_request_target, so GitHub takes this file from the BASE branch: a PR can't
+# rewrite the job that judges it. The protected copy is the base branch's
+# .github/workflows/acf-diff-check.yml. The job never executes PR code. It checks the PR head out
+# as data into pr/, fetches ACF by SHA into $RUNNER_TEMP/acf, installs uv and PyYAML from
+# ACF's hash-pinned ci/requirements-*.txt into venvs in $RUNNER_TEMP (D49), and runs
+# `acf ci-check` from there with --repo pointing at pr/. Values a PR
+# controls (its body, its branch name) reach scripts only through environment variables.
+name: acf-diff-check
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+env:
+  ACF_REF: "fd22485a35900cded63939b5b451013dc5d98a77"
+  ACF_PYTHON: "3.12"
+
+jobs:
+  diff-check:
+    name: acf/diff-check
+    if: startsWith(github.head_ref, 'acf/')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ runner.temp }}
+    steps:
+      - name: Check out the PR head as data, with the base branch's history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch ACF at ACF_REF, outside the PR checkout
+        env:
+          ACF_REPO_TOKEN: ${{ secrets.ACF_REPO_TOKEN }}
+        run: |
+          git init -q acf
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$ACF_REPO_TOKEN" | base64 -w0)"
+          git -C acf -c http.extraheader="$auth" fetch -q --depth 1 \
+            https://github.com/Azplication/azplicacion-code-framework "$ACF_REF"
+          git -C acf checkout -q --detach FETCH_HEAD
+          test "$(git -C acf rev-parse HEAD)" = "$ACF_REF"
+
+      - name: Install the hash-pinned toolchain outside the PR checkout
+        run: |
+          python3 -m venv uv-venv
+          uv-venv/bin/pip install --quiet --disable-pip-version-check --no-deps --require-hashes \
+            -r acf/ci/requirements-uv.txt
+          uv-venv/bin/uv venv --no-config --quiet --python "$ACF_PYTHON" acf-venv
+          uv-venv/bin/uv pip install --no-config --quiet --require-hashes --python acf-venv/bin/python \
+            -r acf/ci/requirements-acf.txt
+
+      - name: Save the PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n' "$PR_BODY" > pr-body.md
+
+      - name: acf ci-check
+        working-directory: ${{ runner.temp }}/acf
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          pr="$GITHUB_WORKSPACE/pr"
+          base="$(git -C "$pr" merge-base "origin/$BASE_REF" HEAD)"
+          "$RUNNER_TEMP/acf-venv/bin/python" -I bin/acf ci-check \
+            --base "$base" --pr-body-file "$RUNNER_TEMP/pr-body.md" --repo "$pr"

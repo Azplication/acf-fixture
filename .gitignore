@@ -1,0 +1,6 @@
+artifacts/
+.venv/
+__pycache__/
+.pytest_cache/
+uv.lock
+notes.json

@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(.git/**)",
+      "Write(.git/**)",
+      "Edit(.acf/**)",
+      "Write(.acf/**)",
+      "Edit(docs/acf/**)",
+      "Write(docs/acf/**)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)",
+      "Write(.claude/settings.local.json)",
+      "Edit(.claude/hooks/**)",
+      "Write(.claude/hooks/**)",
+      "Edit(.github/workflows/**)",
+      "Write(.github/workflows/**)"
+    ]
+  }
+}
